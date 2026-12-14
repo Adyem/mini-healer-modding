@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestoreConfigFile>$(MSBuildProjectDirectory)/../inspect_minihealer/NuGet.Config</RestoreConfigFile>
+    <NoWarn>CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../MiniHealerImprovementMod/Shaman.cs" />
+    <Compile Include="../MiniHealerImprovementMod/ShamanMasteries.cs" />
+    <Compile Include="../MiniHealerImprovementMod/TotemRules.cs" />
+    <Compile Include="../MiniHealerImprovementMod/TotemBuff.cs" />
+    <Compile Include="../MiniHealerImprovementMod/ContentRegistry.cs" />
+  </ItemGroup>
+</Project>

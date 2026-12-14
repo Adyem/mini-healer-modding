@@ -652,6 +652,124 @@ $env:DOTNET_CLI_HOME = (Resolve-Path ..\..\tmp).Path; $env:DOTNET_SKIP_FIRST_TIM
 - After adding or changing an icon, rebuild with the standard command from `tmp\MiniHealerImprovementMod` and verify the four resource names with reflection or the built DLL before testing in-game.
 - The generated icon assets are not automatically loaded just because they exist in the folder; the `.csproj` embedded-resource entry and `FallbackIcon` assignment are both required.
 
+## Custom classes and bosses
+
+The shared registration code lives in `tmp/MiniHealerImprovementMod/ContentRegistry.cs`.
+Use an unused, stable numeric `Talent.ClassType` value (6 is Shaman; 0 through 5 belong to the game).
+Never renumber shipped classes or change shipped skill and talent keys. Check for new enum members after game updates.
+
+- Add a `ClassSpec` to `ContentRegistry.Classes` with a name, description, class icon factory,
+  mastery text and skill/talent factories. Do not initialize Unity sprites in static constructors.
+- Return native skills with unique keys, original icons, unlock requirements, and independent callbacks.
+  The copy constructor inherits delegates. Remove template delegates before wiring the new ones.
+  Keep the short summary separate from the detailed numbers in Skills Setup.
+- Return native talents with tier/position, max rank, mastery attributes and effects. The registry
+  maintains the lookup maps, arrays, class tab and talent search strings. Verify the last tier is visible.
+- `ClassProgression` adds mastery records after load, extends both investment counters, and divides
+  XP by invested points. The base reward screen currently calls Paladin last; recheck after updates.
+  Mastery bonus text alone does not apply stats. Read the matching mastery level in the effect code.
+- Use per-battle state and unsubscribe on battle teardown. Spirit Link ticks at fixed one-second
+  intervals. Equalize before each heal (20% heal power on placement, 5% each second for 6s).
+  Scale both with Totem Effect, skill potency and Kindred Spirits, not target health.
+  Do not route it through haste, pulse repeats or pulse counters.
+
+### Boss registration example
+
+Call once from plugin startup before the game fills boss data. Use a unique key and an existing
+template. The example is not an enabled encounter:
+
+```csharp
+ContentRegistry.RegisterBoss("MH_TEST_GUARDIAN", "AURDON", boss =>
+{
+    boss.BossName = "Keeper of the Tides";
+    boss.depthLoot.Add(ShamanGear.Staff);
+});
+```
+
+The factory runs after `FillinBossInfo`. It copies the difficulty and loot lists, falls back
+to the source model, and does not inherit boss difficulty event handlers. Supply custom handlers
+in the callback. Keep skill keys and hydrated skill objects in sync. Never edit shared Unity assets.
+Registry membership enables lookup only; to make a fight accessible, separately bind a level
+and its difficulty, rewards, and any unlock requirements. Check repeated loads for duplicate keys.
+
+### Extreme campaign encounter template
+
+Use this path to remix an existing campaign encounter. Do **not** call
+`ContentRegistry.RegisterBoss` for a difficulty variant. Keep the existing boss keys, models,
+AI callbacks and phase scripts. All paths below are relative to `tmp/MiniHealerImprovementMod`.
+
+1. In `ExtremeEncounters.cs`, copy a row in `ExtremeEncounter.Campaign`. Use the numeric
+   `Level.Id` and **all** the internal keys from `level.Difficulties[2].Bosses`, separated
+   by single spaces. Bone Knight is `SKELETON_KING`, not the visible English name.
+   The allowlist is levels 1-15 only. Never infer eligibility from array length alone:
+   training and depth placeholders can have three difficulties too.
+2. In `ExtremeLoot.cs`, add a matching `Pools` row with two different registered artifact
+   keys. These examples show existing entries; replace them, do not append duplicate IDs.
+
+```csharp
+// ExtremeEncounter.Campaign: ID, keys, warning name, total HP in millions,
+// spell power, combined attack, target pattern, element, % max HP, repeat seconds.
+[3] = new ExtremeEncounter("SOLARIA LUNARIA", "Eclipse", 96, 17800, 14800,
+    Pattern.Twins, Element.Fire, 48, 7),
+
+// ExtremeLoot.Pools: one guaranteed roll with equal odds.
+[3] = new[] { Resonance, ShamanGear.Ring },
+```
+
+3. Choose `Raid` (all), `Mark` (rotating ally), `Triage` (below 70%), `Twins` (alternating
+   pairs and elements), `Cascade` (three pulses spaced 1.25s apart), `Healer`, `Split`
+   (four shares divided among survivors, capped at 70%), or `Hunt` (lowest HP fraction).
+   For a new pattern, update `Hint`, `ExtremeBattle.Targeted`, the telegraph and resolution
+   in `Advance`, and the targeting assertions in `ExtremeChecks.Simulate`. Keep counters
+   per battle, not on the shared template. Use native damage so shields and resistances work.
+4. Tune the **whole encounter**. HP is divided by original Insane HP share. Spell power and
+   attack use the square root of that share; preserve elemental proportions. The floors
+   are 1.5x current HP and 1.3x current damage. At 800k sustained DPS, 88M-152M implies
+   about 110-190 seconds before phase downtime. The first special hits at 6s, then the
+   configured interval; below 40% HP, new intervals are 25% shorter. Do not apply a timer
+   per body or buff unrelated summons. Recheck high-damage casts with endgame parties.
+5. `ExtremeMode` clones the native Insane skull, replaces its button event, disables its
+   localization and hides the inherited star. Position it one Brutal-to-Insane step right.
+   Keep the quest gate on the selector, start and battle paths: only the game's misspelled
+   `Quest.CompletionStatus.FINSIHED` for `QUEST_DEFEAT_ALL_GUARDIANS` counts. Do not set
+   quest flags or write difficulty index 3. Extreme uses Insane scripts and shares native
+   completion records, XP and gold. Selecting any normal skull or loading another profile
+   disarms it. `spawnBoss` arms a per-manager timer; `stopAllActions` removes it.
+6. Loot is resolved **after** combat teardown. Use the validated armed selection, not the
+   timer. `VisibleLoot` replaces only the preview's list on the IL stack. Never replace
+   `LevelDifficultyData.Loot` globally. `determineArtifactLoot` supplies the winner to the
+   native victory pipeline and adds 1/2/3 Greater Alchemy Shards for zones 1/2/3.
+   If changing pool sizes or weights, update the displayed odds and both outcome tests.
+
+Build and verify with the game closed, from the install directory:
+
+```powershell
+dotnet build tmp/MiniHealerImprovementMod/MiniHealerImprovementMod.csproj -c Release -o tmp/shaman-build
+Copy-Item tmp/shaman-build/MiniHealerImprovementMod.dll BepInEx/plugins/MiniHealerImprovementMod.dll
+Start-Process .\MiniHealer.exe -ArgumentList '-batchmode -nographics -checkExtreme -logFile tmp/extreme-batch.log' -Wait
+Select-String -Path BepInEx/LogOutput.log -Pattern 'Extreme check|Exception|Error'
+```
+
+Expect 15 profiles and 30 reward outcomes. The opt-in check runs on temporary objects, not a save.
+After updates verify the Insane prefab still has Image, Button, Star and a localized TMP label,
+and `updateLootView` still reads `LevelDifficultyData.Loot`. On a test save verify the locked
+button, fourth skull placement, Insane deselection, loot preview, warning, victory and retry.
+Never use an active hardcore profile for tuning.
+
+### Regression checks
+
+Run from the game directory:
+
+```powershell
+.\tmp\MiniHealerImprovementMod\TestTotems.ps1
+dotnet run --project tmp/shaman-tests
+dotnet run --project tmp/icon-check
+```
+
+The isolated tests compile production code with game doubles. They do not prove Unity rendering,
+Harmony attachment, reward screens, native cooldown countdown, or save persistence. Check these
+in a separate test profile. Keep save backups, game DLLs and build outputs out of Git.
+
 ### Unity runtime security issue
 
 - This install uses Unity `2018.4.36` on Windows with the Mono runtime.

@@ -135,8 +135,11 @@ namespace MiniHealerImprovementMod
                 return;
             }
 
+            ModHelpers.AppendUniqueDescription(ref descriptions, "+" + TotemEffectPercent + "% Totem Effect");
             ModHelpers.AppendUniqueDescription(ref descriptions, GetStormheartEffectText());
         }
+
+        internal const int TotemEffectPercent = 15;
 
         private static string GetStormheartEffectText()
         {

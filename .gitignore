@@ -9,6 +9,13 @@
 !/tmp/MiniHealerImprovementMod/**/*.cs
 !/tmp/MiniHealerImprovementMod/**/*.csproj
 !/tmp/MiniHealerImprovementMod/NuGet.Config
+!/tmp/MiniHealerImprovementMod/TestTotems.ps1
+!/tmp/shaman-tests/
+!/tmp/shaman-tests/*.cs
+!/tmp/shaman-tests/*.csproj
+!/tmp/icon-check/
+!/tmp/icon-check/*.cs
+!/tmp/icon-check/*.csproj
 !/tmp/MiniHealerTestPlugin/
 !/tmp/MiniHealerTestPlugin/**/*.cs
 !/tmp/MiniHealerTestPlugin/**/*.csproj

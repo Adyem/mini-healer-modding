@@ -12,7 +12,7 @@ namespace MiniHealerImprovementMod
             var resonanceReady = ResonanceScepterMod.TryInjectResonanceScepter();
             var stormheartReady = StormheartCarapaceMod.TryInjectStormheartCarapace();
             var meteorQuillReady = MeteorQuillMod.TryInjectMeteorQuill();
-            return aegisReady && resonanceReady && stormheartReady && meteorQuillReady;
+            return aegisReady && resonanceReady && stormheartReady && meteorQuillReady && ShamanGear.Inject();
         }
 
         internal static bool TryInjectLootSources()
@@ -30,6 +30,7 @@ namespace MiniHealerImprovementMod
             ResonanceScepterMod.AddResonanceToDropTable(bossKey, table);
             StormheartCarapaceMod.AddStormheartToDropTable(bossKey, table);
             MeteorQuillMod.AddMeteorQuillToDropTable(bossKey, table);
+            ShamanGear.Drops(bossKey, table);
         }
 
         internal static bool TryHandleArtifactUnlocked(Artifact artifact, ref bool result)
@@ -46,6 +47,8 @@ namespace MiniHealerImprovementMod
 
         internal static bool TryGetPurchaseMaterial(Artifact artifact, ref StackableMaterial result)
         {
+            if (artifact?.Key != null && ShamanGear.Items.TryGetValue(artifact.Key, out var gear))
+                return ModHelpers.TryGetCustomPurchaseMaterial(artifact, artifact.Key, gear.PurchaseKey, ref result);
             if (!AegisChoirMod.TryGetAegisChoirPurchaseMaterial(artifact, ref result))
             {
                 return false;
@@ -70,6 +73,8 @@ namespace MiniHealerImprovementMod
             ResonanceScepterMod.EnsureResonanceSaveAttributes(artifact, attributes);
             StormheartCarapaceMod.EnsureStormheartSaveAttributes(artifact, attributes);
             MeteorQuillMod.EnsureMeteorQuillSaveAttributes(artifact, attributes);
+            if (artifact?.Key != null && ShamanGear.Items.TryGetValue(artifact.Key, out var item))
+                ModHelpers.TryEnsureSaveAttributes(artifact, item.Key, attributes, item.Types);
         }
 
         internal static void EnsureSaveAttributes(ArtifactSaveInfo saveInfo)
@@ -78,6 +83,8 @@ namespace MiniHealerImprovementMod
             ResonanceScepterMod.EnsureResonanceSaveAttributes(saveInfo);
             StormheartCarapaceMod.EnsureStormheartSaveAttributes(saveInfo);
             MeteorQuillMod.EnsureMeteorQuillSaveAttributes(saveInfo);
+            if (saveInfo?.ArtifactKey != null && ShamanGear.Items.TryGetValue(saveInfo.ArtifactKey, out var item))
+                ModHelpers.TryEnsureSaveAttributes(saveInfo, item.Key, item.Types);
         }
 
         internal static void EnsureBaseAttributes(Artifact artifact, ArtifactSaveInfo saveInfo, ref List<ArtifactAttribute> attributes)
@@ -86,6 +93,8 @@ namespace MiniHealerImprovementMod
             ResonanceScepterMod.EnsureResonanceBaseAttributes(artifact, saveInfo, ref attributes);
             StormheartCarapaceMod.EnsureStormheartBaseAttributes(artifact, saveInfo, ref attributes);
             MeteorQuillMod.EnsureMeteorQuillBaseAttributes(artifact, saveInfo, ref attributes);
+            if (artifact?.Key != null && ShamanGear.Items.TryGetValue(artifact.Key, out var item))
+                ModHelpers.TryApplyFixedBaseAttributes(artifact, item.Key, saveInfo, ref attributes, item.Stats, item.Types);
         }
 
         internal static void AppendDescriptions(Artifact artifact, ref List<string> descriptions)
@@ -94,6 +103,8 @@ namespace MiniHealerImprovementMod
             ResonanceScepterMod.AppendResonanceDescription(artifact, ref descriptions);
             StormheartCarapaceMod.AppendStormheartDescription(artifact, ref descriptions);
             MeteorQuillMod.AppendMeteorQuillDescription(artifact, ref descriptions);
+            if (artifact?.Key != null && ShamanGear.Items.TryGetValue(artifact.Key, out var item))
+                ModHelpers.AppendUniqueDescription(ref descriptions, item.Effect);
         }
 
         internal static void RefreshAtlasInfo(ItemAtlasUIManager manager)
@@ -102,6 +113,8 @@ namespace MiniHealerImprovementMod
             ResonanceScepterMod.RefreshResonanceAtlasInfo(manager);
             StormheartCarapaceMod.RefreshStormheartAtlasInfo(manager);
             MeteorQuillMod.RefreshMeteorQuillAtlasInfo(manager);
+            foreach (var item in ShamanGear.Items.Values)
+                ModHelpers.RefreshAtlasSubtitle(manager, item.Key, "(" + item.Label + (item.IsDivine ? ", Divine)" : ", Unique)"));
         }
 
         internal static bool IsCustomArtifact(Artifact artifact)
@@ -109,7 +122,8 @@ namespace MiniHealerImprovementMod
             return artifact?.Key == AegisChoirMod.AegisChoirKey
                 || artifact?.Key == ResonanceScepterMod.ResonanceScepterKey
                 || artifact?.Key == StormheartCarapaceMod.StormheartCarapaceKey
-                || artifact?.Key == MeteorQuillMod.MeteorQuillKey;
+                || artifact?.Key == MeteorQuillMod.MeteorQuillKey
+                || (artifact?.Key != null && ShamanGear.Items.ContainsKey(artifact.Key));
         }
     }
 

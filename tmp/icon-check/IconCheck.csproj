@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../MiniHealerImprovementMod/ShamanIcons.cs" />
+    <Compile Include="../MiniHealerImprovementMod/TotemArt.cs" />
+    <Compile Include="../MiniHealerImprovementMod/TotemRules.cs" />
+  </ItemGroup>
+</Project>

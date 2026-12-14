@@ -56,6 +56,13 @@ namespace MiniHealerImprovementMod
 
                 if (_skillPatched && _customArtifactsInjected && _customLootInjected)
                 {
+                    if (Environment.GetCommandLineArgs().Contains("-checkShaman"))
+                        ShamanChecks.Run();
+                    if (Environment.GetCommandLineArgs().Contains("-checkExtreme"))
+                    {
+                        ExtremeChecks.Run();
+                        if (Application.isBatchMode) Application.Quit();
+                    }
                     yield break;
                 }
 

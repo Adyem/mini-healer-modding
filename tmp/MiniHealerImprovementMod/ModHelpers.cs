@@ -478,7 +478,9 @@ namespace MiniHealerImprovementMod
             artifact.specialDesc = string.Empty;
             // Custom items must override the cloned template icon; otherwise the generated icon
             // is silently ignored because every cloned artifact already has an Icon assigned.
-            artifact.Icon = spec.FallbackIcon ?? artifact.Icon ?? controller?.DEFAULT_ITEM_ICON;
+            var icon = spec.FallbackIcon ?? artifact.Icon ?? controller?.DEFAULT_ITEM_ICON;
+            artifact.useImgResourcePath = false;
+            artifact.Icon = icon;
 
             artifact.possibleMutationAttributes = artifact.possibleMutationAttributes ?? new List<ArtifactAttribute.AttriubteType>();
             artifact.possibleRolledAttributes = artifact.possibleRolledAttributes ?? new List<ArtifactAttribute.AttriubteType>();
